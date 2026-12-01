@@ -9,7 +9,7 @@ describe('Studio Next Transaction Kit boundary', () => {
     expect(chain.rpcUrls.default.http).toEqual([STUDIO_NEXT_RPC_URL]);
   });
 
-  it('creates the real RC2 estimate, submit and tracking surface', () => {
+  it('creates the real estimate, submit and tracking surface', () => {
     const kit = createStudioNextTransactionKit({ request: vi.fn() }, '0x1111111111111111111111111111111111111111');
     expect(typeof kit.estimate).toBe('function');
     expect(typeof kit.submit).toBe('function');

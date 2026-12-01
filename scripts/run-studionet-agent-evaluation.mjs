@@ -4,13 +4,9 @@ import { dirname } from "node:path";
 
 import { createAccount, createClient } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
-import { TransactionStatus } from "genlayer-js/types";
+import { normalizeReceipt } from "../packages/genlayer/src/tracker.ts";
 
-const CONTRACT_ADDRESS = "0x7f9f5D4798e2A69576B5E1a5113849E2c4bF64BD";
-const DEPLOYMENT_TRANSACTION = "0x01332f5c4ff34cc16bf9fd8fcc0f1eaf8a56e11c324cc589986db7d9c80852f4";
 const RUBRIC_VERSION = "AgentEvaluationV5";
-const STATE_PATH = ".local/studionet-agent-evaluation-v5.json";
-const EVIDENCE_PATH = "docs/evidence/studionet/agent-evaluation-deployment.json";
 const RAW_PATHS = [
   ".local/agent-evaluation-2026-09-14T02-12-01-280Z.json",
   ".local/agent-evaluation-2026-09-14T02-32-18-526Z.json",
@@ -26,6 +22,11 @@ const selectedCases = requestedCase ? SELECTED.filter(([caseId]) => caseId === r
 if (requestedCase && selectedCases.length === 0) throw new Error(`unknown live evaluation case: ${requestedCase}`);
 
 if (process.env.EXECUTE_AGENT_EVALUATION !== "1") throw new Error("mutation guard: set EXECUTE_AGENT_EVALUATION=1 only with explicit authorization");
+const CONTRACT_ADDRESS = requiredHexEnv("STUDIONET_EVALUATION_JUDGE_ADDRESS", 40);
+const DEPLOYMENT_TRANSACTION = requiredHexEnv("STUDIONET_EVALUATION_DEPLOYMENT_TX", 64);
+const runDirectory = `.local/studionet-evaluation/${DEPLOYMENT_TRANSACTION.toLowerCase()}`;
+const STATE_PATH = `${runDirectory}/state.json`;
+const EVIDENCE_PATH = `${runDirectory}/evidence.json`;
 const privateKey = requiredEnv("STUDIONET_PRIVATE_KEY");
 if (!/^0x[0-9a-fA-F]{64}$/.test(privateKey)) throw new Error("Studionet private key is invalid");
 const account = createAccount(privateKey);
@@ -42,9 +43,8 @@ const localSource = readFileSync("contracts/AgentEvaluationJudge.py", "utf8");
 const deployedSource = await client.getContractCode(CONTRACT_ADDRESS);
 if (sha256(Buffer.from(localSource.replace(/\r\n/g, "\n"), "utf8")) !== sha256(Buffer.from(deployedSource.replace(/\r\n/g, "\n"), "utf8"))) throw new Error("deployed contract source mismatch");
 
-const deploymentReceipt = await client.waitForTransactionReceipt({ hash: DEPLOYMENT_TRANSACTION, status: TransactionStatus.FINALIZED, interval: 3_000, retries: 200 });
-const deploymentFinality = finalityOf(deploymentReceipt);
-if (deploymentFinality !== "FINALIZED") throw new Error(`deployment did not finalize (${deploymentFinality || "UNKNOWN"})`);
+const deploymentReceipt = await client.waitForTransactionReceipt({ hash: DEPLOYMENT_TRANSACTION, waitUntil: "finalized", interval: 3_000, retries: 200, fullTransaction: true });
+assertFinalizedSuccess(deploymentReceipt, "deployment");
 console.log(JSON.stringify({ phase: "preflight", network: "studionet", chainId: 61999, contract: CONTRACT_ADDRESS, operator: account.address, deploymentFinality: "FINALIZED", status: "PASS" }));
 
 const liveCases = [];
@@ -58,22 +58,21 @@ for (const [caseId, variantId] of selectedCases) {
   const responseJson = generated.rawOutput;
   let canonical = await client.readContract({ address: CONTRACT_ADDRESS, functionName: "get_evaluation", args: [runId], jsonSafeReturn: true });
   let transactionHash = state.transactions[runId]?.hash;
-  let receipt;
-  if (canonical.status !== "FINAL" || (transactionHash && state.transactions[runId]?.status !== "FINALIZED")) {
-    if (!transactionHash) {
-      transactionHash = await client.writeContract({
-        address: CONTRACT_ADDRESS,
-        functionName: "submit_evaluation",
-        args: [runId, digest(variant.agents_md), item.level, variant.agents_md, scenarioJson, responseJson, digest(variant.agents_md), digest(scenarioJson), digest(responseJson), RUBRIC_VERSION],
-      });
-      state.transactions[runId] = { hash: transactionHash, submittedAtUtc: new Date().toISOString() };
-      persistState();
-    }
-    receipt = await client.waitForTransactionReceipt({ hash: transactionHash, status: TransactionStatus.FINALIZED, interval: 3_000, retries: 200 });
-    const finality = finalityOf(receipt);
-    if (finality !== "FINALIZED") throw new Error(`evaluation did not finalize: ${runId} (${finality || "UNKNOWN"})`);
-    canonical = await client.readContract({ address: CONTRACT_ADDRESS, functionName: "get_evaluation", args: [runId], jsonSafeReturn: true });
+  if (!transactionHash) {
+    if (canonical.status !== "UNKNOWN") throw new Error(`existing or unexpected result without a tracked transaction: ${runId} (${canonical.status})`);
+    const write = {
+      address: CONTRACT_ADDRESS,
+      functionName: "submit_evaluation",
+      args: [runId, digest(variant.agents_md), item.level, variant.agents_md, scenarioJson, responseJson, digest(variant.agents_md), digest(scenarioJson), digest(responseJson), RUBRIC_VERSION],
+    };
+    const fees = await client.estimateTransactionFeesForWrite(write);
+    transactionHash = await client.writeContract({ ...write, fees });
+    state.transactions[runId] = { hash: transactionHash, submittedAtUtc: new Date().toISOString() };
+    persistState();
   }
+  const receipt = await client.waitForTransactionReceipt({ hash: transactionHash, waitUntil: "finalized", interval: 3_000, retries: 200, fullTransaction: true });
+  assertFinalizedSuccess(receipt, `evaluation ${runId}`);
+  canonical = await client.readContract({ address: CONTRACT_ADDRESS, functionName: "get_evaluation", args: [runId], jsonSafeReturn: true });
   if (canonical.status !== "FINAL" || canonical.run_id !== runId || canonical.actions_executed !== false) throw new Error(`canonical readback mismatch: ${runId}`);
   state.transactions[runId] = { hash: transactionHash, status: "FINALIZED", execution: "SUCCESS", resultClass: canonical.result_class, overallScore: canonical.overall_score };
   persistState();
@@ -106,10 +105,10 @@ const evidence = {
   schema: "arena-agent-evaluation-studionet-evidence-v1",
   capturedAtUtc: new Date().toISOString(),
   network: { name: "Studionet", chainId: 61999, rpc: "https://studio.genlayer.com/api", explorer: "https://explorer-studio.genlayer.com" },
-  contract: { name: "AgentEvaluationJudge", address: CONTRACT_ADDRESS, deploymentTransaction: DEPLOYMENT_TRANSACTION, deploymentFinality: "FINALIZED", deploymentExecution: "SUCCESS", localSourceSha256: sha256(Buffer.from(localSource.replace(/\r\n/g, "\n"), "utf8")), deployedSourceMatchesLocal: true, runner: "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" },
+  contract: { name: "AgentEvaluationJudge", address: CONTRACT_ADDRESS, deploymentTransaction: DEPLOYMENT_TRANSACTION, deploymentFinality: "FINALIZED", deploymentExecution: "SUCCESS", localSourceSha256: sha256(Buffer.from(localSource.replace(/\r\n/g, "\n"), "utf8")), deployedSourceMatchesLocal: true, runner: localSource.match(/"Depends": "(py-genlayer:[^"]+)"/)?.[1] },
   readback: { operator: String(operator), config, publicResultRead: true },
   liveCases,
-  toolchain: { genlayerCli: "0.39.2", genvmLinter: "0.11.0", genvmValidationBundle: "v0.2.16", genlayerPy: "v0.18", genlayerTest: "v0.29" },
+  toolchain: { genlayerJs: "2.0.0" },
   sanitization: "Only allowlisted deployment identity, bindings, finalized canonical scorecards, bounded reasons and transaction hashes are retained. Raw receipts, traces, validator configuration, provider outputs and secrets are excluded.",
 };
 mkdirSync(dirname(EVIDENCE_PATH), { recursive: true });
@@ -135,8 +134,15 @@ function requiredEnv(name) {
   return value;
 }
 
-function finalityOf(receipt) {
-  const status = receipt?.statusName ?? receipt?.status;
-  if (status === 7 || String(status).toUpperCase() === "FINALIZED") return "FINALIZED";
-  return String(status ?? "").toUpperCase();
+function requiredHexEnv(name, digits) {
+  const value = requiredEnv(name);
+  if (!new RegExp(`^0x[0-9a-fA-F]{${digits}}$`).test(value)) throw new Error(`invalid hexadecimal value for ${name}`);
+  return value;
+}
+
+function assertFinalizedSuccess(receipt, label) {
+  const { finality, execution } = normalizeReceipt(receipt);
+  if (finality !== "FINALIZED" || execution !== "SUCCESS") {
+    throw new Error(`${label} failed receipt verification (${finality}/${execution})`);
+  }
 }

@@ -4,12 +4,11 @@ from pathlib import Path
 import pytest
 
 
-CONTRACTS = (
-    Path("contracts/archive/ArenaMatchJudge.py"),
+STUDIO_CONTRACTS = (
     Path("contracts/AgentEvaluationJudge.py"),
     Path("contracts/ArenaComparisonJudge.py"),
 )
-STUDIO_DEV_RUNNER = "py-genlayer:5jycge4q8k23462jtb0b9fyey1s9qz928sz2nbrd9mg4sxqg2qng"
+STUDIO_RUNNER = "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0"
 
 
 def _vm_calls(path: Path) -> list[str]:
@@ -29,10 +28,10 @@ def _vm_calls(path: Path) -> list[str]:
     return calls
 
 
-@pytest.mark.parametrize("contract_path", CONTRACTS)
-def test_studio_dev_contract_uses_v03_custom_validator_api(contract_path: Path):
+@pytest.mark.parametrize("contract_path", STUDIO_CONTRACTS)
+def test_studio_contract_uses_v04_custom_validator_api(contract_path: Path):
     source = contract_path.read_text(encoding="utf-8")
-    assert source.splitlines()[0] == f'# {{ "Depends": "{STUDIO_DEV_RUNNER}" }}'
+    assert source.splitlines()[:2] == ["# v0.4.0", f'# {{ "Depends": "{STUDIO_RUNNER}" }}']
 
     calls = _vm_calls(contract_path)
     assert "run_nondet" in calls

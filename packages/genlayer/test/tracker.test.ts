@@ -54,6 +54,14 @@ test("raw and normalized receipt shapes map to one lifecycle", () => {
   assert.throws(() => normalizeReceipt({ status: "wat" }), /receipt/i);
 });
 
+test("v0.6 finalized deterministic violations are execution failures", () => {
+  assert.deepEqual(normalizeReceipt({
+    statusName: "FINALIZED",
+    resultName: "DETERMINISTIC_VIOLATION",
+    txExecutionResultName: "DETERMINISTIC_VIOLATION",
+  }), { finality: "FINALIZED", execution: "FAILED" });
+});
+
 test("submission is persisted and duplicate worker reuses the same transaction", async () => {
   const port = new FixturePort(); const store = new MemoryJudgeStore(); const tracker = new GenLayerTracker(port, store, "0x1111111111111111111111111111111111111111");
   assert.equal(await tracker.submit(pair), `0x${"ab".repeat(32)}`); assert.equal(await tracker.submit(pair), `0x${"ab".repeat(32)}`); assert.equal(port.submissions, 1);

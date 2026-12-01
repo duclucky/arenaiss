@@ -30,7 +30,7 @@ describe('Studio Next deployment card', () => {
     expect(screen.getByText(config.evaluationJudgeAddress)).toBeInTheDocument();
     expect(screen.getByText(config.comparisonJudgeAddress)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Studio Next explorer' })).toHaveAttribute('href', config.explorerUrl);
-    expect(screen.getByText('Transaction Kit RC2 · genlayer-js RC1')).toBeInTheDocument();
+    expect(screen.getByText('Transaction Kit RC3 · genlayer-js 2.1.0')).toBeInTheDocument();
   });
 
   it('does not imply a deployment when runtime configuration is absent', () => {

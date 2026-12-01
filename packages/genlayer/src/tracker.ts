@@ -60,7 +60,7 @@ export function normalizeReceipt(value: any): NormalizedReceipt {
   let executionState: NormalizedReceipt["execution"];
   if (["PENDING", "NOT_VOTED"].includes(execution)) executionState = "PENDING";
   else if (["SUCCESS", "FINISHED_WITH_RETURN"].includes(execution)) executionState = "SUCCESS";
-  else if (["FAILED", "REVERTED", "FINISHED_WITH_ERROR", "TIMEOUT", "NONDET_DISAGREE"].includes(execution)) executionState = "FAILED";
+  else if (["FAILED", "REVERTED", "FINISHED_WITH_ERROR", "TIMEOUT", "NONDET_DISAGREE", "DETERMINISTIC_VIOLATION"].includes(execution)) executionState = "FAILED";
   else throw new Error("malformed GenLayer receipt execution");
   if (failedTerminal.includes(status)) executionState = "FAILED";
   if (finality === "FINALIZED" && consensus && consensus !== "MAJORITY_AGREE") executionState = "FAILED";

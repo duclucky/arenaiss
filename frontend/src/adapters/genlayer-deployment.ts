@@ -1,8 +1,8 @@
 import type { GenLayerNetworkConfig } from './interfaces';
 
 export const STUDIO_NEXT_SOURCE_HASHES = {
-  evaluationJudge: '74682ca3f45cce2d344cc670260b3a99914fec4ee47e0fb93f6e256b40598454',
-  comparisonJudge: 'a6b098f777af6d70dfc3debdbe29354a14b8a776b11c04f180d1a7645c2bcb9a',
+  evaluationJudge: '4fecf1de660cfd71ee611de908f4765d4faa4b7ee0e75ad525492de8e32e7085',
+  comparisonJudge: 'ae0daff0bd22f706dd9951c2f65a969682addbbffca776ade60e08cab4b6ad88',
 } as const;
 
 export type StudioNextDeploymentStatus = {

@@ -15,7 +15,7 @@
   "dependencies": {
     "@circle-fin/developer-controlled-wallets": "10.8.0",
     "@circle-fin/smart-contract-platform": "10.8.0",
-    "genlayer-js": "2.0.0-rc.1",
+    "genlayer-js": "2.0.0",
     "nodemailer": "10.0.9",
     "viem": "^2.56.3"
   }

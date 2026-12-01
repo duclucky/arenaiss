@@ -27,8 +27,8 @@ const arcContracts = [
   ['PairMatchEscrow', '0xD7CB8dE4cED8F988152CDc51EBCf7a17c602c6c1'],
 ] as const;
 const genLayerContracts = [
-  ['AgentEvaluationJudge', '0x0aA2B27D04BAa4438f2c3B9560eb7989de5a934d'],
-  ['ArenaComparisonJudge', '0xe5210eCCC4182090A1416f515Dc7001B27274BcB'],
+  ['AgentEvaluationJudge', '0x822458339A902F78161B952C60ac97d0a0b97ca1'],
+  ['ArenaComparisonJudge', '0xC48adfA7836E75be2F8D94242B24608Ca69aAb24'],
 ] as const;
 
 function ContractLink({ name, address, explorer }: { name: string; address: string; explorer: string }) {

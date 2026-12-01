@@ -82,8 +82,8 @@ flowchart LR
 
 | Contract | Address |
 | --- | --- |
-| AgentEvaluationJudge | [`0x0aA2...934d`](https://explorer-studio-dev.genlayer.com/address/0x0aA2B27D04BAa4438f2c3B9560eb7989de5a934d) |
-| ArenaComparisonJudge | [`0xe521...74BcB`](https://explorer-studio-dev.genlayer.com/address/0xe5210eCCC4182090A1416f515Dc7001B27274BcB) |
+| AgentEvaluationJudge | [`0x8224...7ca1`](https://explorer-studio-dev.genlayer.com/address/0x822458339A902F78161B952C60ac97d0a0b97ca1) |
+| ArenaComparisonJudge | [`0xC48a...Ab24`](https://explorer-studio-dev.genlayer.com/address/0xC48adfA7836E75be2F8D94242B24608Ca69aAb24) |
 
 Studio development deployments may be reset by the network operator. All contracts and funds referenced here are testnet only.
 

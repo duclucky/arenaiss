@@ -59,7 +59,7 @@ export function StudioNextDeployment({ config, verify = verifyStudioNextDeployme
       <ContractFact label="Arena Comparison Judge" address={config.comparisonJudgeAddress} verified={status?.comparisonJudgeVerified} />
     </div>
     <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs text-neutral-600">
-      <span>RPC: {config.rpcUrl}</span><span>Transaction Kit RC2 · genlayer-js RC1</span>
+      <span>RPC: {config.rpcUrl}</span><span>Transaction Kit RC3 · genlayer-js 2.1.0</span>
     </div>
   </section>;
 }

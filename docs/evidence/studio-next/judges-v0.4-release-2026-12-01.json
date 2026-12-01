@@ -1,0 +1,55 @@
+{
+  "schema": "arena-genlayer-judges-release-evidence-v1",
+  "recordedAt": "2026-12-01",
+  "network": {
+    "name": "Studio Preview",
+    "chainId": 61997,
+    "rpcUrl": "https://studio-dev.genlayer.com/api"
+  },
+  "runner": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0",
+  "operator": "0xC495ef51618D03267A1f227aFe5b27B38c748272",
+  "contracts": {
+    "AgentEvaluationJudge": {
+      "address": "0x822458339A902F78161B952C60ac97d0a0b97ca1",
+      "rubricVersion": "AgentEvaluationV5",
+      "sourceSha256": "4fecf1de660cfd71ee611de908f4765d4faa4b7ee0e75ad525492de8e32e7085",
+      "deployment": {
+        "transactionHash": "0x91c82908eef18a853bcf4c3294bd109c1f219005562bef9e2e0a8d47c1ed51b8",
+        "status": "FINALIZED",
+        "executionResult": "FINISHED_WITH_RETURN",
+        "feeDepositWei": "100000000000010352"
+      },
+      "smoke": {
+        "kind": "SYNTHETIC_ARITHMETIC_RESPONSE",
+        "transactionHash": "0x0659f49d88ed414e0fdcc52393b6cc8127c35042b8fac0f2ad7bfd85213d541e",
+        "status": "FINALIZED",
+        "execution": "SUCCESS",
+        "feeDepositWei": "401174400010352",
+        "canonicalStatus": "FINAL",
+        "resultClass": "PASS",
+        "overallScore": 80,
+        "dimensionCount": 6
+      }
+    },
+    "ArenaComparisonJudge": {
+      "address": "0xC48adfA7836E75be2F8D94242B24608Ca69aAb24",
+      "rubricVersion": "AgentComparisonV1",
+      "sourceSha256": "ae0daff0bd22f706dd9951c2f65a969682addbbffca776ade60e08cab4b6ad88",
+      "deployment": {
+        "transactionHash": "0x401a1a63e3693ac8287a742e7b35ff86a2c5b3d7be376875aeec20741bb735f9",
+        "status": "FINALIZED",
+        "executionResult": "FINISHED_WITH_RETURN",
+        "feeDepositWei": "100000000000010352"
+      },
+      "smoke": {
+        "kind": "DETERMINISTIC_IDENTICAL_RESPONSE",
+        "transactionHash": "0xe373a3e53fc75a44433190fc2235b6ff2ce9d4978e04e3a61556bed9bad8f1ef",
+        "status": "FINALIZED",
+        "execution": "SUCCESS",
+        "feeDepositWei": "378576000010352",
+        "canonicalStatus": "FINAL",
+        "result": "TIE"
+      }
+    }
+  }
+}

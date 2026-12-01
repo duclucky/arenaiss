@@ -26,6 +26,27 @@ manager. Keep these values server-side:
 Never use a `VITE_` variable for a secret. Those values are compiled into the
 public browser bundle.
 
+## GenLayer Studio v0.123
+
+The active Evaluation and Comparison judges use GenVM v0.4. The addresses in the
+README are their Studio Preview bindings. Studionet (chain 61999) and Studio
+Preview (chain 61997) have separate contract state.
+
+For a contract release, use GenLayer CLI 0.40.0 on the selected Studio network.
+Estimate fees before each deploy and pass the quote as `--fees` (or use a
+measured `--fee-profile`). Both constructors take no arguments and bind the
+deploying account as operator. Wait for each deployment receipt to be
+`FINALIZED` with `FINISHED_WITH_RETURN`, then check the deployed source and
+operator. Apply the same receipt checks and confirm the canonical result for
+a test write to each judge.
+
+Before switching the app to the new Preview contracts, reconcile any in-flight
+evaluations or comparisons against their original judge address. Set
+`GENLAYER_EVALUATION_JUDGE_ADDRESS`, `GENLAYER_COMPARISON_JUDGE_ADDRESS`, and the
+matching `VITE_` address values to the verified addresses on chain 61997.
+The Studionet smoke script uses its own explicit
+`STUDIONET_EVALUATION_JUDGE_ADDRESS` and `STUDIONET_EVALUATION_DEPLOYMENT_TX`.
+
 ## Start and verify
 
 ```sh

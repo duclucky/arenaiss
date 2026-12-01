@@ -11,7 +11,7 @@ def _runner_source() -> str:
 def test_runner_stops_after_unsuccessful_execution():
     source = _runner_source()
 
-    assert "$execution -ne 'SUCCESS'" in source
+    assert "$execution -notin @('SUCCESS', 'FINISHED_WITH_RETURN')" in source
     assert "execution failed" in source
 
 

@@ -104,13 +104,23 @@ foreach ($case in $corpus.cases) {
     if ($writeArgs.Count -ne 12) {
         throw "Transport guard: $matchId did not produce exactly 12 native CLI arguments."
     }
+    $estimateArgs = @('estimate-fees', '--json') + $writeArgs[1..11]
+    $feeQuoteJson = (& genlayer @estimateArgs | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw "Fee estimation failed for $matchId."
+    }
+    $feeQuote = $feeQuoteJson | ConvertFrom-Json -ErrorAction Stop
+    if ($null -eq $feeQuote.distribution -or [string]$feeQuote.feeValue -notmatch '^\d+$') {
+        throw "Missing fee distribution or deposit for $matchId."
+    }
+    $writeArgs += @('--fees', $feeQuoteJson)
     $raw = (& genlayer @writeArgs 2>&1 | Out-String)
     $writeExitCode = $LASTEXITCODE
 
     $tx = Get-Field $raw 'Write Transaction Hash:\s*(0x[0-9a-fA-F]{64})'
-    $status = Get-Field $raw "status_name:\s*'([^']+)'"
-    $result = Get-Field $raw "result_name:\s*'([^']+)'"
-    $execution = Get-Field $raw "execution_result:\s*'([^']+)'"
+    $status = Get-Field $raw "(?:consensusStatus|statusName|status_name):\s*'([^']+)'"
+    $result = Get-Field $raw "(?:resultName|result_name):\s*'([^']+)'"
+    $execution = Get-Field $raw "(?:txExecutionResultName|tx_execution_result_name|execution_result):\s*'([^']+)'"
 
     if (-not $tx) {
         $recoveryRaw = (& genlayer call $ContractAddress get_match_result --args $matchId $attemptId 2>&1 | Out-String)
@@ -135,7 +145,7 @@ foreach ($case in $corpus.cases) {
         execution = $execution
     } | ConvertTo-Json -Compress
 
-    if ($execution -ne 'SUCCESS') {
+    if ($execution -notin @('SUCCESS', 'FINISHED_WITH_RETURN')) {
         throw "Submission execution failed for $matchId after transaction $tx."
     }
     if ($status -notin @('ACCEPTED', 'FINALIZED')) {

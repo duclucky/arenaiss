@@ -93,7 +93,7 @@ describe('Arena ISS product documentation', () => {
     expect(reputationRegistry).toHaveAttribute('href', expect.stringContaining('0x8004B663056A597Dffe9eCcC1965A193B7388713'));
 
     const evaluationJudge = screen.getByRole('link', { name: /AgentEvaluationJudge/i });
-    expect(evaluationJudge).toHaveAttribute('href', expect.stringContaining('0x0aA2B27D04BAa4438f2c3B9560eb7989de5a934d'));
+    expect(evaluationJudge).toHaveAttribute('href', expect.stringContaining('0x822458339A902F78161B952C60ac97d0a0b97ca1'));
 
     expect(screen.getByText('Active · Agent evaluation')).toBeInTheDocument();
     expect(screen.getByText('Active · Tournament and comparison')).toBeInTheDocument();

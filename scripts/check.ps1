@@ -5,13 +5,20 @@ $env:GENVM_VERSION = 'v0.6.0-rc5'
 & "$PSScriptRoot\..\.venv\Scripts\genvm-lint.exe" check "$PSScriptRoot\..\contracts\archive\ArenaMatchJudge.py"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+$archiveTests = @(Get-ChildItem -LiteralPath "$PSScriptRoot\..\tests\direct" -Filter 'test_arena_match_judge*.py' | ForEach-Object FullName)
+& "$PSScriptRoot\..\.venv\Scripts\python.exe" -m pytest @archiveTests -v
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$env:GENVM_VERSION = 'v0.6.0-rc14'
+
 & "$PSScriptRoot\..\.venv\Scripts\genvm-lint.exe" check "$PSScriptRoot\..\contracts\AgentEvaluationJudge.py"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 & "$PSScriptRoot\..\.venv\Scripts\genvm-lint.exe" check "$PSScriptRoot\..\contracts\ArenaComparisonJudge.py"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-& "$PSScriptRoot\..\.venv\Scripts\python.exe" -m pytest "$PSScriptRoot\..\tests\direct" -v
+$ignoreArchiveTests = @($archiveTests | ForEach-Object { "--ignore=$_" })
+& "$PSScriptRoot\..\.venv\Scripts\python.exe" -m pytest "$PSScriptRoot\..\tests\direct" @ignoreArchiveTests -v
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 & node --test `
