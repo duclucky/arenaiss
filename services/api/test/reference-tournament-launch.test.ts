@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { SqliteRuntimeStore } from '../../../packages/persistence/src/sqlite-runtime.ts';
-import { launchOctoberTournament, launchReferenceTournament, runReferenceTournamentTick } from '../src/reference-tournament-launch.ts';
+import { launchDecemberTournament, launchOctoberTournament, launchReferenceTournament, runReferenceTournamentTick } from '../src/reference-tournament-launch.ts';
 import type { CreateTournamentOperation, TournamentOperationsPort, TournamentOperationSnapshot } from '../src/tournament-operations.ts';
 
 test('system launch creates one eight-place 1 USDC tournament with a durable 30-minute schedule', async () => {
@@ -99,6 +99,34 @@ test('system advances the reference tournament only after its start and settles 
   assert.equal((await runReferenceTournamentTick(operations, input, 1_901)).action, 'SETTLE');
   assert.equal((await runReferenceTournamentTick(operations, input, 1_902)).action, null);
   assert.deepEqual(actions, ['PROGRESS', 'SETTLE']);
+});
+
+test('December Open stays open through 8 December in Vietnam and reuses its registration after restart', async () => {
+  const runtime = new SqliteRuntimeStore(':memory:');
+  const created: CreateTournamentOperation[] = [];
+  let current: TournamentOperationSnapshot | null = null;
+  const operations: TournamentOperationsPort = {
+    async create(input) {
+      created.push(input);
+      current = { tournamentId: input.tournamentId, name: input.name, state: 'REGISTRATION', entrantCount: 0, matchCount: 0, finalizedMatchCount: 0, nextActions: ['PROGRESS'] };
+      return current;
+    },
+    async get() { return current; },
+    async list() { return []; },
+    async execute() { throw new Error('not used'); },
+  };
+  try {
+    const { input } = await launchDecemberTournament(runtime, operations);
+    const deadline = Date.parse('2026-12-09T00:00:00+07:00') / 1_000;
+    assert.equal(input.name, 'Arena ISS December Open 2026');
+    assert.equal(input.registrationOpensAt, Date.parse('2026-12-01T00:00:00+07:00') / 1_000);
+    assert.equal(input.registrationClosesAt, deadline);
+    assert.equal(input.startsAt, deadline);
+    assert.equal(input.expiresAt, deadline + 7 * 86_400);
+    assert.deepEqual([input.minEntrants, input.maxEntrants, input.stakeAmount], [8, 32, '1000000']);
+    assert.deepEqual((await launchDecemberTournament(runtime, operations)).input, input);
+    assert.equal(created.length, 1);
+  } finally { runtime.close(); }
 });
 
 test('system refunds a short roster but stops on recovery-required state', async () => {

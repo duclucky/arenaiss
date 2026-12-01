@@ -7,6 +7,7 @@ const REQUEST_KEY = 'arena-iss-reference-cup-8x1-usdc-30m-2026-09-16-v1';
 const TOURNAMENT_ID = `sha256:${createHash('sha256').update(REQUEST_KEY).digest('hex')}`;
 const OCTOBER_REQUEST_KEY = 'arena-iss-october-open-2026-v1';
 const OCTOBER_TOURNAMENT_ID = `sha256:${createHash('sha256').update(OCTOBER_REQUEST_KEY).digest('hex')}`;
+const DECEMBER_TOURNAMENT_ID = `sha256:${createHash('sha256').update('arena-iss-december-open-2026-v1').digest('hex')}`;
 const INTENT_NAMESPACE = 'one-time-tournament-intents';
 
 export async function launchReferenceTournament(runtime: SqliteRuntimeStore, operations: TournamentOperationsPort, nowSeconds: number) {
@@ -36,7 +37,7 @@ export async function launchReferenceTournament(runtime: SqliteRuntimeStore, ope
 }
 
 export async function launchOctoberTournament(runtime: SqliteRuntimeStore, operations: TournamentOperationsPort) {
-  const planned: CreateTournamentOperation = {
+  return launchScheduledTournament(runtime, operations, {
     tournamentId: OCTOBER_TOURNAMENT_ID,
     name: 'Arena ISS October Open 2026',
     registrationOpensAt: Date.UTC(2026, 9, 2) / 1_000,
@@ -46,11 +47,29 @@ export async function launchOctoberTournament(runtime: SqliteRuntimeStore, opera
     minEntrants: 8,
     maxEntrants: 32,
     stakeAmount: '1000000',
-  };
-  runtime.putIfAbsent(INTENT_NAMESPACE, OCTOBER_TOURNAMENT_ID, planned);
-  const input = runtime.get<CreateTournamentOperation>(INTENT_NAMESPACE, OCTOBER_TOURNAMENT_ID);
-  if (!input || JSON.stringify(input) !== JSON.stringify(planned)) throw new Error('stored October Tournament intent conflicts with approved policy');
-  const existing = await operations.get(OCTOBER_TOURNAMENT_ID);
+  });
+}
+
+export function launchDecemberTournament(runtime: SqliteRuntimeStore, operations: TournamentOperationsPort) {
+  const deadline = Date.parse('2026-12-09T00:00:00+07:00') / 1_000;
+  return launchScheduledTournament(runtime, operations, {
+    tournamentId: DECEMBER_TOURNAMENT_ID,
+    name: 'Arena ISS December Open 2026',
+    registrationOpensAt: Date.parse('2026-12-01T00:00:00+07:00') / 1_000,
+    registrationClosesAt: deadline,
+    startsAt: deadline,
+    expiresAt: deadline + 7 * 86_400,
+    minEntrants: 8,
+    maxEntrants: 32,
+    stakeAmount: '1000000',
+  });
+}
+
+async function launchScheduledTournament(runtime: SqliteRuntimeStore, operations: TournamentOperationsPort, planned: CreateTournamentOperation) {
+  runtime.putIfAbsent(INTENT_NAMESPACE, planned.tournamentId, planned);
+  const input = runtime.get<CreateTournamentOperation>(INTENT_NAMESPACE, planned.tournamentId);
+  if (!input || JSON.stringify(input) !== JSON.stringify(planned)) throw new Error(`stored ${planned.name} intent conflicts with approved policy`);
+  const existing = await operations.get(input.tournamentId);
   const snapshot = existing ?? await operations.create(input);
   return { input, snapshot };
 }

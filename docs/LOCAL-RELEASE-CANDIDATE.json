@@ -3,7 +3,7 @@
   "createdAt": "2026-10-02",
   "scope": "LOCAL_ONLY",
   "fileCount": 320,
-  "sourceBundleSha256": "fadd2c2df9cc79fc8d931b6f23eb151dd6e56ffa9f7716e570aacf253976cdca",
+  "sourceBundleSha256": "a497363b061687068991a80853e289ea8324cf3aaeff68db5df2aefcba8002a5",
   "hashAlgorithm": "sha256(sorted(path + NUL + fileSha256 + LF))",
   "includedRoots": [
     "contracts",
@@ -40,14 +40,14 @@
     "requirements-dev.txt": "319c1190d62d16c6a70d9a28f91cbf3ebd56e0192115ccaa2af074dae48ba590",
     "gltest.config.yaml": "de9ffbb6bd5722186b1148337ed5e54d1297923d9357373d294418859fe41cc8",
     "Dockerfile": "b5d6e8214c6c2e6886a0e059c079bf6ae0de93658a6fd1208b88ae7a9e0cd70d",
-    "compose.yaml": "7da418bdee95f986d865adbb219d025da28d7d3ea312cdde7e67bb24d2812b01",
+    "compose.yaml": "967014de73b828b6012831af6655724835cfaa5d2871c786161431ea0e98e140",
     "contracts/arc/AgentMarketplaceV2.sol": "3f6fadda3fbf6499e2cfd6ad55ee575d99b4a9e416a030543bac8f9b5a0d3b7b",
     "contracts/arc/test/AgentMarketplaceV2.t.sol": "df63990ddcb7c94dd5480c56ce245ca917f027b32d78f1d3940e3b45cba48e91",
     "scripts/deploy-agent-marketplace-v2.mjs": "ad8b472baa696bbd8bb28579f92f42f71c3571110752f874c46eb607976b34e9"
   },
   "verification": {
     "pythonDirectTests": 83,
-    "typescriptTests": 398,
+    "typescriptTests": 399,
     "foundryTests": 39,
     "frontendTests": 169
   },

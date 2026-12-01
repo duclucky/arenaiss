@@ -82,10 +82,10 @@ test('sanitized live evidence replaces the unreadable legacy demo projection onl
   }
 });
 
-test('production startup republishes the verified walkthrough and opens the approved October Tournament', () => {
+test('production startup republishes the verified walkthrough and opens the December Tournament', () => {
   const dockerfile = readFileSync(resolve('Dockerfile'), 'utf8');
   const compose = readFileSync(resolve('compose.yaml'), 'utf8');
   assert.match(dockerfile, /node scripts\/ops\/seed-live-demo\.mjs/);
-  assert.match(compose, /ARENA_ONE_SHOT_TOURNAMENT: october-open-2026-v1/);
+  assert.match(compose, /ARENA_ONE_SHOT_TOURNAMENT: december-open-2026-v1/);
   assert.match(compose, /ARENA_TOURNAMENTS_PAUSED: 0/);
 });

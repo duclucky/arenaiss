@@ -21,7 +21,7 @@ import { PersistentSoloCampaignStore, SoloEvaluationRunner } from '../../../pack
 import { createStudioNextAgentEvaluationPort } from '../../../packages/genlayer/src/evaluation-sdk-port.ts';
 import type { TournamentOperationsPort } from './tournament-operations.ts';
 import { tournamentOperationsFromEnvironment } from './tournament-operations-live.ts';
-import { launchOctoberTournament, launchReferenceTournament, runReferenceTournamentTick } from './reference-tournament-launch.ts';
+import { launchDecemberTournament, launchOctoberTournament, launchReferenceTournament, runReferenceTournamentTick } from './reference-tournament-launch.ts';
 import { DailyTournamentWorker } from './daily-tournament.ts';
 import { PairRoomCoordinator } from './pair-rooms.ts';
 import { ArcPairChainPort } from './pair-arc.ts';
@@ -360,11 +360,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   server.listen(port, host, () => {
     process.stdout.write(`${JSON.stringify({ event: 'server_listening', host, port, fallbackConfigured: Boolean(providerConfigurationFromEnvironment(process.env)) })}\n`);
     const oneShotTournament = process.env.ARENA_ONE_SHOT_TOURNAMENT;
-    if (oneShotTournament === 'reference-8x1-30m-v1' || oneShotTournament === 'october-open-2026-v1') {
+    const launch = oneShotTournament === 'december-open-2026-v1' ? launchDecemberTournament
+      : oneShotTournament === 'october-open-2026-v1' ? launchOctoberTournament
+      : oneShotTournament === 'reference-8x1-30m-v1' ? launchReferenceTournament
+      : undefined;
+    if (launch) {
       if (!tournamentOperations) process.stderr.write(`${JSON.stringify({ event: 'reference_tournament_launch_failed', error: 'Tournament operations unavailable' })}\n`);
-      else void (oneShotTournament === 'october-open-2026-v1'
-        ? launchOctoberTournament(runtime, tournamentOperations)
-        : launchReferenceTournament(runtime, tournamentOperations, Math.floor(Date.now() / 1_000)))
+      else void launch(runtime, tournamentOperations, Math.floor(Date.now() / 1_000))
         .then(({ input, snapshot }) => {
           process.stdout.write(`${JSON.stringify({ event: 'reference_tournament_launch_confirmed', tournamentId: input.tournamentId, registrationClosesAt: input.registrationClosesAt, startsAt: input.startsAt, stakeAmount: input.stakeAmount, minEntrants: input.minEntrants, maxEntrants: input.maxEntrants, transactionHash: snapshot.arc?.transactionHash ?? null })}\n`);
           const tick = async () => {
